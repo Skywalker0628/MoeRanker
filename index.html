@@ -122,11 +122,14 @@
               <rp>(</rp>
               <rt>X P检测器</rt>
               <rp>)</rp> </ruby
-            ><sup>1.5.10</sup>
+            ><sup>1.6.0</sup>
           </h1>
           <p>
-            by Zzzyt 2023-2025, Github@<a href="https://github.com/Zzzzzzyt/MoeRanker" target="_blank">Zzzzzzyt/MoeRanker</a><br />
-            <a href="https://zh.moegirl.org.cn/Mainpage" target="_blank">萌娘百科</a>数据截止至2025/12/28 <a href="https://bgm.tv/" target="_blank">Bangumi</a>数据截止至2025/12/23 <br />感谢广大词条编辑者的付出ヾ(•ω•`)o
+            by Zzzyt 2023-2025, 原仓库 Github@<a href="https://github.com/Zzzzzzyt/MoeRanker" target="_blank">Zzzzzzyt/MoeRanker</a>（MIT License）<br />
+            <span class="text-muted" style="font-size: 0.92em">
+              非官方改进分支 Fork@<a href="https://github.com/Skywalker0628/MoeRanker" target="_blank">Skywalker0628/MoeRanker</a> · 保留原作者核心算法 · 数据更新与前端改进由 AI 辅助完成
+            </span><br />
+            <a href="https://zh.moegirl.org.cn/Mainpage" target="_blank">萌娘百科</a>数据截止至2026/12/02 <a href="https://bgm.tv/" target="_blank">Bangumi</a>数据截止至2026/12/01 <br />感谢广大词条编辑者的付出ヾ(•ω•`)o
           </p>
           <p>
             使用说明： 选择熟悉的作品，点击启动，开始评分。随时可以点击刷新结果。<br />
@@ -145,11 +148,18 @@
               <rt>二次元浓度极高</rt>
               <rp>)</rp> </ruby
             >，请尽量关闭该选项以提高样本数。子集名称后标注了(映射数/总人数)，可供参考。<br />
-            有图片映射错误现象或任何问题，欢迎在GitHub上<a href="https://github.com/Zzzzzzyt/MoeRanker/issues/new" target="_blank"> 发Issue</a>（<a href="https://github.com/Zzzzzzyt/MoeRanker/issues/new?labels=mismatch&template=mismatch_report.yml&title=人物映射错误%3A+" target="_blank">映射错误专区</a>）。
+            本分支页面或映射问题可在<a href="https://github.com/Skywalker0628/MoeRanker/issues/new" target="_blank">本 Fork 仓库发 Issue</a>（<a href="https://github.com/Skywalker0628/MoeRanker/issues/new?labels=mismatch&template=mismatch_report.yml&title=人物映射错误%3A+" target="_blank">映射错误专区</a>），请勿将本分支问题提交至原作者仓库。
           </p>
         </div>
         <div id="update-history" style="max-width: 400px; flex-grow: 1; overflow-y: auto; max-height: 360px; padding-left: 20px">
           <h2>更新日志</h2>
+          <p>
+            v1.6.0<br />
+            - <b>数据集更新：萌娘百科数据截止至2026/12/02 Bangumi数据截止至2026/12/01</b><br />
+            - 新增热门子集：明日方舟：终末地、重返未来：1999、无期迷途、胜利女神：妮姬、战双帕弥什、葬送的芙莉莲、鬼灭之刃、电锯人、Re:从零、无职转生<br />
+            - 新增子集搜索与清空按钮、键盘快捷键评分（0-9/+/Space/Backspace）与筛选设置持久化<br />
+            - 修复角色头像加载失败回退、属性百科链接跳转、小样本过滤阈值等前端问题
+          </p>
           <p>
             v1.5.10<br />
             - <b>数据集更新：萌娘百科数据截止至2025/12/28 Bangumi数据截止至2025/12/23</b>
@@ -312,6 +322,7 @@
           <button class="btn btn-success" style="width: 50px; margin-bottom: 8px" onclick="onScore(8);">8</button>
           <button class="btn btn-success" style="width: 50px; margin-bottom: 8px" onclick="onScore(9);">9</button>
           <button class="btn btn-success" style="width: 50px; margin-bottom: 8px" onclick="onScore(10);">10</button>
+          <div class="text-muted small" style="margin-top: 2px">快捷键：<code>0</code>-<code>9</code> 评分，<code>=</code> 评 10 分，<code>Space</code>/<code>→</code> 跳过，<code>Z</code>/<code>Backspace</code>/<code>←</code> 撤销</div>
           <div id="loading-output" style="margin-top: 20px"></div>
           <div id="images" style="width: 100%; margin-bottom: 20px; margin-top: 20px; max-width: 600px; min-height: 60vh; display: flex; flex-wrap: wrap"></div>
         </div>
@@ -372,6 +383,10 @@
           <button class="form-control btn btn-primary" style="margin-bottom: 10px" onclick="downloadState();">下载当前进度</button>
           <label class="form-control btn btn-primary" style="margin-bottom: 10px" for="upload_state">上传保存的进度</label>
           <input type="file" accept="application/json" id="upload_state" onchange="uploadState();" style="display: none" />
+          <div class="input-group input-group-sm" style="margin-bottom: 6px">
+            <input type="text" class="form-control subset-filter" placeholder="搜索作品子集..." oninput="filterSubsets('tab-score', this.value)" />
+            <button class="btn btn-outline-secondary" type="button" onclick="clearSubsets('tab-score')">清空</button>
+          </div>
           <div class="subset-list" style="padding-left: 5px; max-height: 60vh; overflow: hidden auto"></div>
         </div>
       </div>
@@ -405,6 +420,10 @@
               </div>
             </div>
             <button class="form-control btn btn-primary" style="margin-bottom: 10px" onclick="resetPrediction();">预测</button>
+          </div>
+          <div class="input-group input-group-sm" style="margin-bottom: 6px">
+            <input type="text" class="form-control subset-filter" placeholder="搜索作品子集..." oninput="filterSubsets('tab-predict', this.value)" />
+            <button class="btn btn-outline-secondary" type="button" onclick="clearSubsets('tab-predict')">清空</button>
           </div>
           <div class="subset-list" style="padding-left: 5px"></div>
         </div>

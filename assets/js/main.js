@@ -15,21 +15,31 @@ const subsets = [
   { name: "toaru_subset", display: "魔禁(超炮)系列", checked: false, conservative: true },
   // { name: "railgun_subset", display: "超炮Only", checked: false, conservative: true },
   { name: "arknights_subset", display: "明日方舟", checked: false, conservative: true },
+  { name: "endfield_subset", display: "明日方舟：终末地", checked: false, conservative: true },
   { name: "genshin_subset", display: "原神", checked: false, conservative: true },
   { name: "honkai3_subset", display: "崩坏3", checked: false, conservative: true },
   { name: "honkai_starrail_subset", display: "崩坏：星穹铁道", checked: false, conservative: true },
   { name: "zzz_subset", display: "绝区零", checked: false, conservative: true },
   { name: "wuthering_waves_subset", display: "鸣潮", checked: false, conservative: true },
   { name: "snowbreak_subset", display: "尘白禁区", checked: false, conservative: false },
+  { name: "reverse1999_subset", display: "重返未来：1999", checked: false, conservative: true },
+  { name: "path_to_nowhere_subset", display: "无期迷途", checked: false, conservative: true },
+  { name: "nikke_subset", display: "胜利女神：妮姬", checked: false, conservative: true },
+  { name: "punishing_subset", display: "战双帕弥什", checked: false, conservative: true },
   { name: "onmyoji_subset", display: "阴阳师", checked: false, conservative: true },
   { name: "fate_subset", display: "Fate系列", checked: false, conservative: true },
   { name: "jojo_subset", display: "JOJO系列", checked: false, conservative: true },
   // { name: "gundam_subset", display: "高达系列", checked: false, conservative: true },
   { name: "naruto_subset", display: "火影忍者", checked: false, conservative: true },
   { name: "bleach_subset", display: "死神(BLEACH)", checked: false, conservative: true },
+  { name: "kimetsu_subset", display: "鬼灭之刃", checked: false, conservative: true },
   { name: "madoka_subset", display: "魔法少女小圆", checked: false, conservative: true },
   { name: "AOT_subset", display: "进击的巨人", checked: false, conservative: true },
   { name: "jujutsu_subset", display: "咒术回战", checked: false, conservative: true },
+  { name: "chainsaw_man_subset", display: "电锯人", checked: false, conservative: true },
+  { name: "frieren_subset", display: "葬送的芙莉莲", checked: false, conservative: true },
+  { name: "rezero_subset", display: "Re:从零开始的异世界生活", checked: false, conservative: true },
+  { name: "mushoku_subset", display: "无职转生", checked: false, conservative: true },
   // { name: "lol_subset", display: "英雄联盟LOL", checked: false, conservative: true },
   // { name: "vocaloid_subset", display: "虚拟歌姬", checked: false, conservative: true },
   // { name: "conan_subset", display: "名侦探柯南", checked: false, conservative: true },
@@ -128,6 +138,7 @@ function packState() {
       genderMale: document.getElementById("tab-score-gender-male").checked,
       genderFemale: document.getElementById("tab-score-gender-female").checked,
       genderUnknown: document.getElementById("tab-score-gender-unknown").checked,
+      autoCompute: document.getElementById("auto-compute").checked,
     },
     predict: {
       forceMapping: document.getElementById("tab-predict-force-mapping").checked,
@@ -228,6 +239,9 @@ function unpackState(pack) {
       }
       if (scoreSettings.genderUnknown !== undefined) {
         document.getElementById("tab-score-gender-unknown").checked = scoreSettings.genderUnknown;
+      }
+      if (scoreSettings.autoCompute !== undefined) {
+        document.getElementById("auto-compute").checked = scoreSettings.autoCompute;
       }
     }
     if (settings.predict) {
@@ -444,7 +458,7 @@ function fetchData() {
 fetchData();
 
 function name2URL(name) {
-  return name.replace(" ", "_");
+  return name.replaceAll(" ", "_");
 }
 
 function attr2URL(attrid) {
@@ -575,13 +589,45 @@ function refresh(index) {
       <img src="${getImageURL(
         ids[j],
         "medium"
-      )}" alt="人物图片" style="padding:10px;max-height:500px;max-width:100%;object-fit:contain"/></a>`;
+      )}" onerror="handleImageError(this)" alt="人物图片" style="padding:10px;max-height:500px;max-width:100%;object-fit:contain"/></a>`;
     }
   } else if (lim > 0) {
     tmp += `<a href="https://bgm.tv/character/13004" target="_blank">
       <img src="assets/img/akarin.jpg" alt="无映射" style="padding:10px;max-height:500px;max-width:100%;object-fit:contain"/></a>`;
   }
   document.getElementById("images").innerHTML = tmp;
+}
+
+function handleImageError(img) {
+  if (img.dataset.fallbackApplied) return;
+  img.dataset.fallbackApplied = "1";
+  const container = document.getElementById("images");
+  const imgs = Array.from(container.querySelectorAll("img"));
+  const hasOtherValid = imgs.some((el) => el !== img && !el.dataset.fallbackApplied);
+  if (hasOtherValid) {
+    img.parentElement.style.display = "none";
+  } else {
+    img.src = "assets/img/akarin.jpg";
+    img.alt = "图片加载失败";
+    img.title = "Bangumi图片加载失败或不存在";
+  }
+}
+
+function filterSubsets(tab, query) {
+  const q = query.trim().toLowerCase();
+  const items = document.querySelectorAll(`#${tab} .subset-list .form-check`);
+  items.forEach((item) => {
+    const text = item.textContent.toLowerCase();
+    item.style.display = q === "" || text.includes(q) ? "" : "none";
+  });
+}
+
+function clearSubsets(tab) {
+  for (var i = 0; i < subsets.length; i++) {
+    const node = document.getElementById(`${tab}-subset-${i}`);
+    if (node) node.checked = false;
+  }
+  if (tab === "tab-score") scheduleSaveState();
 }
 
 function genSubset(tab) {
@@ -854,7 +900,7 @@ function compute() {
   var cnt = 0;
   var tmp = "";
   for (var i = 0; i < result.length; i++) {
-    if (result[i].count <= 2) continue;
+    if (result[i].n1 <= 2) continue;
     if (Math.abs(result[i].rating) < 0.05) continue;
 
     const attr_name = attr_index[result[i].attr];
@@ -919,13 +965,50 @@ const scheduleCompute = makeDebounce(
   isMobile() ? 200 : 50
 );
 
-["tab-score-random", "tab-score-force-mapping", "tab-score-k-image", "tab-predict-force-mapping"].forEach((id) => {
+[
+  "tab-score-random",
+  "tab-score-force-mapping",
+  "tab-score-conservative",
+  "tab-score-gender-male",
+  "tab-score-gender-female",
+  "tab-score-gender-unknown",
+  "tab-score-k-image",
+  "tab-predict-force-mapping",
+  "tab-predict-conservative",
+  "tab-predict-gender-male",
+  "tab-predict-gender-female",
+  "tab-predict-gender-unknown",
+].forEach((id) => {
   document.getElementById(id).addEventListener("change", () => {
     scheduleSaveState();
   });
 });
 document.getElementById("auto-compute").addEventListener("change", () => {
+  scheduleSaveState();
   if (document.getElementById("auto-compute").checked) scheduleCompute();
+});
+
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const tab1Radio = document.getElementById("tab1-radio");
+  if (!tab1Radio || !tab1Radio.checked) return;
+  const active = document.activeElement;
+  if (active && (active.tagName === "TEXTAREA" || active.tagName === "SELECT" || (active.tagName === "INPUT" && active.type !== "checkbox" && active.type !== "radio"))) {
+    return;
+  }
+  if (e.key >= "0" && e.key <= "9") {
+    e.preventDefault();
+    onScore(parseInt(e.key, 10));
+  } else if (e.key === "=" || e.key === "+") {
+    e.preventDefault();
+    onScore(10);
+  } else if (e.key === " " || e.key === "ArrowRight" || e.key.toLowerCase() === "s") {
+    e.preventDefault();
+    onSkip();
+  } else if (e.key === "Backspace" || e.key === "ArrowLeft" || e.key.toLowerCase() === "z") {
+    e.preventDefault();
+    onRevert();
+  }
 });
 
 function predict(subset) {
@@ -1011,8 +1094,9 @@ function resetPrediction() {
     for (var j = 0; j < cur.scores.length; j++) {
       const score = cur.scores[j];
       const tmp3 = attr_index[score.attr];
-      if (attr_index[score.attr].article !== undefined) {
-        tmp2 += ` <a href="https://zh.moegirl.org.cn/${name2URL(attr_index[score.attr].article)}" target="_blank">${tmp3}</a>`;
+      const attr_url = attr2URL(score.attr);
+      if (attr_url !== null) {
+        tmp2 += ` <a href="https://zh.moegirl.org.cn/${name2URL(attr_url)}" target="_blank">${tmp3}</a>`;
       } else {
         tmp2 += " " + tmp3;
       }
