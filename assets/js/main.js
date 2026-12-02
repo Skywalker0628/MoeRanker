@@ -139,6 +139,7 @@ function packState() {
       genderFemale: document.getElementById("tab-score-gender-female").checked,
       genderUnknown: document.getElementById("tab-score-gender-unknown").checked,
       autoCompute: document.getElementById("auto-compute").checked,
+      imageProxy: (document.getElementById("tab-score-image-proxy")?.value || "").trim(),
     },
     predict: {
       forceMapping: document.getElementById("tab-predict-force-mapping").checked,
@@ -242,6 +243,9 @@ function unpackState(pack) {
       }
       if (scoreSettings.autoCompute !== undefined) {
         document.getElementById("auto-compute").checked = scoreSettings.autoCompute;
+      }
+      if (scoreSettings.imageProxy !== undefined && document.getElementById("tab-score-image-proxy")) {
+        document.getElementById("tab-score-image-proxy").value = scoreSettings.imageProxy;
       }
     }
     if (settings.predict) {
@@ -473,16 +477,26 @@ function attr2URL(attrid) {
 }
 
 function getImageURL(bid, type) {
-  // if (type === undefined) {
-  //   type = "medium";
-  // }
-  // if (type === "medium" && images !== null) {
-  //   var url = images[bid];
-  //   if (url !== undefined) {
-  //     return "https://lain.bgm.tv/r/400/pic/crt/l/" + url;
-  //   }
-  // }
-  return `https://api.bgm.tv/v0/characters/${bid}/image?type=${type}`;
+  const defaultUrl = `https://api.bgm.tv/v0/characters/${bid}/image?type=${type}`;
+  const proxyEl = document.getElementById("tab-score-image-proxy");
+  const raw = proxyEl ? proxyEl.value.trim() : "";
+  if (!raw || raw === "https://api.bgm.tv" || raw === "https://api.bgm.tv/") {
+    return defaultUrl;
+  }
+  if (raw.includes("{url}")) {
+    return raw.replace("{url}", encodeURIComponent(defaultUrl));
+  }
+  const base = raw.replace(/\/+$/, "");
+  return `${base}/v0/characters/${bid}/image?type=${type}`;
+}
+
+function resetImageProxy() {
+  const proxyEl = document.getElementById("tab-score-image-proxy");
+  if (proxyEl) {
+    proxyEl.value = "";
+    scheduleSaveState();
+    refresh();
+  }
 }
 
 function displaySubsets() {
@@ -569,31 +583,33 @@ function refresh(index) {
   for (const i of oldPreload) {
     i.remove();
   }
-  for (var i = currentIndex - 2; i <= currentIndex + 5; i++) {
+  const lim = Number.parseInt(document.getElementById("tab-score-k-image").value);
+  const preloadLimit = Math.max(1, lim);
+  for (var i = currentIndex + 1; i <= currentIndex + 2; i++) {
     if (i < 0 || i >= currentSubset.length) continue;
     const mid = currentSubset[i];
-    const ids = moegirl2bgm[char_index[mid]];
-    if (ids === undefined) continue;
-    for (var j of ids) {
+    const pIds = moegirl2bgm[char_index[mid]];
+    if (pIds === undefined) continue;
+    for (var pj = 0; pj < pIds.length && pj < preloadLimit; pj++) {
       const img = new Image();
-      img.src = getImageURL(j, "medium");
+      img.referrerPolicy = "no-referrer";
+      img.src = getImageURL(pIds[pj], "medium");
     }
   }
 
   const ids = moegirl2bgm[char];
   var tmp = "";
-  const lim = Number.parseInt(document.getElementById("tab-score-k-image").value);
   if (ids !== undefined) {
     for (var j = 0; j < ids.length && j < lim; j++) {
       tmp += `<a href="https://bgm.tv/character/${ids[j]}" target="_blank">
       <img src="${getImageURL(
         ids[j],
         "medium"
-      )}" onerror="handleImageError(this)" alt="人物图片" style="padding:10px;max-height:500px;max-width:100%;object-fit:contain"/></a>`;
+      )}" referrerpolicy="no-referrer" onerror="handleImageError(this)" alt="人物图片" style="padding:6px"/></a>`;
     }
   } else if (lim > 0) {
     tmp += `<a href="https://bgm.tv/character/13004" target="_blank">
-      <img src="assets/img/akarin.jpg" alt="无映射" style="padding:10px;max-height:500px;max-width:100%;object-fit:contain"/></a>`;
+      <img src="assets/img/akarin.jpg" alt="无映射" style="padding:6px"/></a>`;
   }
   document.getElementById("images").innerHTML = tmp;
 }
@@ -986,6 +1002,10 @@ const scheduleCompute = makeDebounce(
 document.getElementById("auto-compute").addEventListener("change", () => {
   scheduleSaveState();
   if (document.getElementById("auto-compute").checked) scheduleCompute();
+});
+document.getElementById("tab-score-image-proxy")?.addEventListener("change", () => {
+  scheduleSaveState();
+  refresh();
 });
 
 document.addEventListener("keydown", (e) => {
