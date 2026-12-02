@@ -477,8 +477,9 @@
               </div>
             </div>
             <div class="input-group input-group-sm" style="margin-bottom: 10px">
-              <span class="input-group-text" title="无代理无法看图时可填自建反代地址">图片反代</span>
-              <input id="tab-score-image-proxy" type="url" class="form-control" placeholder="默认 https://api.bgm.tv" />
+              <span class="input-group-text" title="无代理无法看图时可点右侧 wsrv 加速或填自建反代地址">图片反代</span>
+              <input id="tab-score-image-proxy" type="url" class="form-control" placeholder="默认 api.bgm.tv" />
+              <button class="btn btn-outline-primary" type="button" title="使用免费 wsrv.nl CDN 图片加速" onclick="setImageProxy('https://wsrv.nl/?url={url}');">wsrv</button>
               <button class="btn btn-outline-secondary" type="button" onclick="resetImageProxy();">默认</button>
             </div>
           </div>

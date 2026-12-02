@@ -490,13 +490,17 @@ function getImageURL(bid, type) {
   return `${base}/v0/characters/${bid}/image?type=${type}`;
 }
 
-function resetImageProxy() {
+function setImageProxy(val) {
   const proxyEl = document.getElementById("tab-score-image-proxy");
   if (proxyEl) {
-    proxyEl.value = "";
+    proxyEl.value = val;
     scheduleSaveState();
     refresh();
   }
+}
+
+function resetImageProxy() {
+  setImageProxy("");
 }
 
 function displaySubsets() {
